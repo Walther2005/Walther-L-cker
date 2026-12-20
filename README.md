@@ -15,7 +15,7 @@ Screenshots auf dem Mac aufnehmen und mit der Maus über alles wischen, was niem
 - **`⌥` gedrückt halten** zeigt kurz das Original zum Vergleich.
 - **Unbegrenztes Widerrufen** mit `⌘Z` und `⇧⌘Z`.
 - **Ausgabe:** `⌘C` kopiert, `⌘S` sichert als PNG oder JPEG, `⌘↩` kopiert und schließt. Mit gedrückter `⌘`-Taste lässt sich das Bild direkt aus dem Fenster nach Mail, Finder oder Slack ziehen.
-- Bilder aus dem Finder lassen sich aufs Fenster oder Dock-Symbol ziehen. `⌘V` öffnet ein Bild aus der Zwischenablage. Fotos werden dabei richtig gedreht.
+- Bilder aus dem Finder lassen sich aufs Editor-Fenster ziehen. `⌘V` öffnet ein Bild aus der Zwischenablage. Fotos werden dabei richtig gedreht.
 
 ## Bilder verkleinern
 
