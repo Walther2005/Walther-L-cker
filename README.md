@@ -17,6 +17,29 @@ Screenshots auf dem Mac aufnehmen und mit der Maus über alles wischen, was niem
 - **Ausgabe:** `⌘C` kopiert, `⌘S` sichert als PNG oder JPEG, `⌘↩` kopiert und schließt. Mit gedrückter `⌘`-Taste lässt sich das Bild direkt aus dem Fenster nach Mail, Finder oder Slack ziehen.
 - Bilder aus dem Finder lassen sich aufs Fenster oder Dock-Symbol ziehen. `⌘V` öffnet ein Bild aus der Zwischenablage. Fotos werden dabei richtig gedreht.
 
+## Bilder verkleinern
+
+Bilder (JPEG, PNG, HEIC, PSD, TIFF …) aufs **Dock-Symbol** ziehen, eine Einstellung wählen und `⏎` drücken. Das Fenster öffnet sich auch mit `⌘R`.
+
+| Einstellung | Ergebnis |
+|---|---|
+| Für Claude | volle Schärfe, die Claude nutzen kann: bis 2576 px, ≈ 3,7 MP, unter 5 MB. Screenshots werden PNG, Fotos JPEG |
+| Für Claude – sparsam | bis 1568 px, ≈ 1,2 MP, spart Tokens |
+| Für Mail | 1600 px, JPEG, höchstens 1 MB |
+| Für Web | 1920 px, JPEG, höchstens 600 KB |
+| Für Webdesign (Retina) | 2560 px, JPEG in hoher Qualität |
+| Für Social Media | 1080 px breit, JPEG |
+| Vorschaubild | 400 px, JPEG |
+| Nur als PNG / Nur als JPEG | Originalgröße, nur das Format wird umgewandelt |
+| Eigene Einstellung | Kantenlänge, Format und Qualität frei wählbar |
+
+- **Schnellweg:** Bilder aufs Raster-Symbol in der Menüleiste ziehen. Dann wird sofort mit der zuletzt gewählten Einstellung verkleinert.
+- **Im Finder:** Rechtsklick → Dienste → *Mit Pixelwisch verkleinern*.
+- Das Ergebnis landet neben dem Original, etwa als `Foto (Mail).jpg`, oder wahlweise in *Downloads*. Auf Wunsch kommt es gleich in die Zwischenablage, sodass es mit `⌘V` direkt in Claude oder Mail eingefügt werden kann.
+- Wird die Größengrenze überschritten, senkt Pixelwisch zuerst die JPEG-Qualität und verkleinert dann schrittweise weiter.
+- Metadaten wie GPS-Ort und Kameradaten werden entfernt, die Farben auf sRGB umgestellt.
+- Im Verpixel-Editor gibt es dieselben Einstellungen über den Knopf mit den zwei Pfeilen: *Verkleinert kopieren* oder *Verkleinert sichern*.
+
 ### Tasten im Editor
 
 | Taste | Wirkung |
