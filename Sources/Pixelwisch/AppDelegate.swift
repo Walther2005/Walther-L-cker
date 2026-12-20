@@ -2,7 +2,7 @@ import AppKit
 import Carbon
 import UniformTypeIdentifiers
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSWindowDelegate, NSDraggingDestination {
     private var statusItem: NSStatusItem?
     private var editors: [EditorWindowController] = []
     private var hotKey: HotKey?
@@ -15,6 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMainMenu()
         buildStatusItem()
+
+        ResizeWindowController.shared.onOpenInEditor = { [weak self] urls in self?.open(urls: urls) }
+        NSApp.servicesProvider = self
+        NSUpdateDynamicServices()
 
         hotKey = HotKey(keyCode: UInt32(kVK_ANSI_P),
                         modifiers: UInt32(cmdKey | optionKey | controlKey)) { [weak self] in
@@ -35,9 +39,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         return true
     }
 
-    /// Bilder aufs Dock-Symbol ziehen oder „Öffnen mit …“.
+    /// Bilder aufs Dock-Symbol ziehen oder „Öffnen mit …“ → Verkleinern.
     func application(_ application: NSApplication, open urls: [URL]) {
-        open(urls: urls)
+        ResizeWindowController.shared.add(urls: urls, processImmediately: false)
+    }
+
+    /// Finder: Rechtsklick → Dienste → „Mit Pixelwisch verkleinern“.
+    @objc func shrinkImages(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        let urls = pboard.readObjects(forClasses: [NSURL.self],
+                                      options: [.urlReadingFileURLsOnly: true,
+                                                .urlReadingContentsConformToTypes: [UTType.image.identifier]]) as? [URL] ?? []
+        guard !urls.isEmpty else { return }
+        ResizeWindowController.shared.add(urls: urls, processImmediately: false)
+    }
+
+    @objc func showResizer(_ sender: Any?) {
+        ResizeWindowController.shared.present()
+    }
+
+    // MARK: Bilder aufs Menüleisten-Symbol ziehen → sofort verkleinern
+
+    func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        DropZoneView.imageURLs(sender).isEmpty ? [] : .copy
+    }
+
+    func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        let urls = DropZoneView.imageURLs(sender)
+        guard !urls.isEmpty else { return false }
+        ResizeWindowController.shared.add(urls: urls, processImmediately: true)
+        return true
     }
 
     // MARK: Menüs
@@ -71,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         file.addItem(.separator())
         file.addItem(item("Bild öffnen …", #selector(openDocument(_:)), "o", target: self))
         file.addItem(item("Bild aus Zwischenablage", #selector(pasteImage(_:)), target: self))
+        file.addItem(item("Bilder verkleinern …", #selector(showResizer(_:)), "r", target: self))
         file.addItem(.separator())
         file.addItem(item("Sichern …", #selector(EditorWindowController.saveImage(_:)), "s"))
         file.addItem(item("Kopieren & schließen", #selector(EditorWindowController.copyAndClose(_:)), "\r"))
@@ -109,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let image = NSImage(systemSymbolName: "square.grid.3x3.fill", accessibilityDescription: "Pixelwisch")
         image?.isTemplate = true
         item.button?.image = image
-        item.button?.toolTip = "Pixelwisch – Screenshot: \(Self.hotKeyLabel)"
+        item.button?.toolTip = "Pixelwisch – Screenshot: \(Self.hotKeyLabel) · Bilder hierher ziehen zum Verkleinern"
 
         let menu = NSMenu()
         let region = self.item("Bereich aufnehmen  (\(Self.hotKeyLabel))", #selector(captureRegion(_:)), target: self)
@@ -121,9 +152,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(self.item("Bild öffnen …", #selector(openDocument(_:)), target: self))
         menu.addItem(self.item("Bild aus Zwischenablage", #selector(pasteImage(_:)), target: self))
         menu.addItem(.separator())
+        menu.addItem(self.item("Bilder verkleinern …", #selector(showResizer(_:)), target: self))
+        menu.addItem(.separator())
         menu.addItem(self.item("Kurzbefehle & Tipps …", #selector(showHelp(_:)), target: self))
         menu.addItem(self.item("Pixelwisch beenden", #selector(NSApplication.terminate(_:)), "q"))
         item.menu = menu
+        item.button?.window?.registerForDraggedTypes([.fileURL])
+        item.button?.window?.delegate = self
         statusItem = item
     }
 
@@ -254,6 +289,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         • ⌘C kopieren · ⌘S sichern · ⌘↩ kopieren & schließen
         • ⌘ gedrückt halten und Bild aus dem Fenster ziehen – z. B. direkt in Mail
         • ⌘Z / ⇧⌘Z widerrufen und wiederholen
+
+        Bilder verkleinern (⌘R): Bilder aufs Dock-Symbol ziehen, Einstellung wählen         (für Claude, Mail, Web, Social Media …) und ⏎ drücken.         Aufs Menüleisten-Symbol gezogen, wird sofort verkleinert.         Im Finder geht es auch per Rechtsklick → Dienste → „Mit Pixelwisch verkleinern“.
 
         Beim ersten Screenshot fragt macOS nach der Erlaubnis für „Bildschirmaufnahme“. \
         Die bitte in den Systemeinstellungen erteilen und Pixelwisch neu starten.

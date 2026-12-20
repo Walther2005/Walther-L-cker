@@ -48,6 +48,37 @@ final class Settings {
         set { defaults.set(newValue, forKey: "strength") }
     }
 
+    var resizePresetID: String {
+        get { defaults.string(forKey: "resizePreset") ?? "claude" }
+        set { defaults.set(newValue, forKey: "resizePreset") }
+    }
+
+    var customEdge: Int {
+        get { defaults.object(forKey: "customEdge") as? Int ?? 1600 }
+        set { defaults.set(newValue, forKey: "customEdge") }
+    }
+
+    var customFormat: OutputFormat {
+        get { OutputFormat(rawValue: defaults.integer(forKey: "customFormat")) ?? .auto }
+        set { defaults.set(newValue.rawValue, forKey: "customFormat") }
+    }
+
+    var customQuality: Double {
+        get { defaults.object(forKey: "customQuality") as? Double ?? 0.8 }
+        set { defaults.set(newValue, forKey: "customQuality") }
+    }
+
+    /// 0 = neben dem Original, 1 = Downloads
+    var outputLocation: Int {
+        get { defaults.integer(forKey: "outputLocation") }
+        set { defaults.set(newValue, forKey: "outputLocation") }
+    }
+
+    var copyResult: Bool {
+        get { defaults.object(forKey: "copyResult") as? Bool ?? true }
+        set { defaults.set(newValue, forKey: "copyResult") }
+    }
+
     var welcomeShown: Bool {
         get { defaults.bool(forKey: "welcomeShown") }
         set { defaults.set(newValue, forKey: "welcomeShown") }

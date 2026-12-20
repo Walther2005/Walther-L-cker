@@ -106,6 +106,26 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         }
         auto.toolTip = "Findet Gesichter oder Text automatisch (läuft lokal auf dem Mac)"
 
+        let shrink = NSPopUpButton(frame: .zero, pullsDown: true)
+        shrink.addItem(withTitle: "")
+        shrink.item(at: 0)?.image = symbol("arrow.down.right.and.arrow.up.left", "Verkleinern")
+        shrink.toolTip = "Verkleinert kopieren oder sichern – z. B. für Claude oder Mail"
+        let shrinkMenu = shrink.menu!
+        for (heading, action) in [("Verkleinert kopieren", #selector(copyShrunk(_:))),
+                                  ("Verkleinert sichern …", #selector(saveShrunk(_:)))] {
+            shrinkMenu.addItem(.separator())
+            let h = NSMenuItem(title: heading, action: nil, keyEquivalent: "")
+            h.isEnabled = false
+            shrinkMenu.addItem(h)
+            for (i, p) in ResizePreset.all.enumerated() where p.id != "custom" {
+                let item = NSMenuItem(title: "   " + p.title, action: action, keyEquivalent: "")
+                item.target = self
+                item.tag = i
+                shrinkMenu.addItem(item)
+            }
+        }
+        shrinkMenu.item(at: 1).map { shrinkMenu.removeItem($0) }
+
         let copyButton = NSButton(image: symbol("doc.on.doc", "Kopieren"), target: self, action: #selector(copyImage(_:)))
         copyButton.toolTip = "In die Zwischenablage kopieren (⌘C)"
         let saveButton = NSButton(image: symbol("square.and.arrow.down", "Sichern"), target: self, action: #selector(saveImage(_:)))
@@ -123,7 +143,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         for v in [toolSeg, effectSeg, NSTextField(labelWithString: "Größe"), sizeSlider, strengthLabel, strengthSlider] as [NSView] {
             bar.addView(v, in: .leading)
         }
-        for v in [auto, copyButton, saveButton, doneButton] as [NSView] {
+        for v in [auto, shrink, copyButton, saveButton, doneButton] as [NSView] {
             bar.addView(v, in: .trailing)
         }
 
@@ -300,6 +320,41 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
             } else {
                 NSSound.beep()
                 self.showStatus("Konnte die Datei nicht sichern.")
+            }
+        }
+    }
+
+    private func shrunk(_ sender: NSMenuItem) -> (ResizePreset, ResizeOutput)? {
+        let preset = ResizePreset.all[sender.tag]
+        guard let out = Resizer.process(image, preferPNG: true, preset: preset) else {
+            NSSound.beep()
+            return nil
+        }
+        return (preset, out)
+    }
+
+    @objc private func copyShrunk(_ sender: NSMenuItem) {
+        guard let result = shrunk(sender) else { return }
+        let (preset, out) = result
+        Resizer.copyToClipboard(data: out.data, type: out.type, fileURL: nil)
+        showStatus("\(preset.title) kopiert: \(out.width)×\(out.height) px, \(Resizer.bytesText(out.data.count)) ✓")
+    }
+
+    @objc private func saveShrunk(_ sender: NSMenuItem) {
+        guard let window, let result = shrunk(sender) else { return }
+        let (preset, out) = result
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [out.type]
+        panel.nameFieldStringValue = "\(baseName) (\(preset.suffix)).\(out.type == .jpeg ? "jpg" : "png")"
+        panel.canCreateDirectories = true
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try out.data.write(to: url)
+                self?.showStatus("Gesichert: \(url.lastPathComponent) – \(out.width)×\(out.height) px, \(Resizer.bytesText(out.data.count)) ✓")
+            } catch {
+                NSSound.beep()
+                self?.showStatus("Konnte die Datei nicht sichern.")
             }
         }
     }
