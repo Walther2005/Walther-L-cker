@@ -345,7 +345,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         let (preset, out) = result
         let panel = NSSavePanel()
         panel.allowedContentTypes = [out.type]
-        panel.nameFieldStringValue = "\(baseName) (\(preset.suffix)).\(out.type == .jpeg ? "jpg" : "png")"
+        panel.nameFieldStringValue = "\(baseName) (\(preset.suffix)).\(Resizer.fileExtension(for: out.type))"
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { [weak self] response in
             guard response == .OK, let url = panel.url else { return }

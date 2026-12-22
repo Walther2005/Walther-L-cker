@@ -48,9 +48,25 @@ final class Settings {
         set { defaults.set(newValue, forKey: "strength") }
     }
 
-    var resizePresetID: String {
-        get { defaults.string(forKey: "resizePreset") ?? "claude" }
-        set { defaults.set(newValue, forKey: "resizePreset") }
+    /// Gewählte Voreinstellungen (Mehrfachauswahl möglich).
+    var resizePresetIDs: [String] {
+        get {
+            let ids = defaults.stringArray(forKey: "resizePresets") ?? [defaults.string(forKey: "resizePreset") ?? "claude"]
+            return ids.isEmpty ? ["claude"] : ids
+        }
+        set { defaults.set(newValue, forKey: "resizePresets") }
+    }
+
+    /// Selbst gewählter Zielordner (Pfad).
+    var customFolder: String? {
+        get { defaults.string(forKey: "customFolder") }
+        set { defaults.set(newValue, forKey: "customFolder") }
+    }
+
+    /// Ergebnisse in einen Unterordner „Verkleinert“ legen.
+    var useSubfolder: Bool {
+        get { defaults.bool(forKey: "useSubfolder") }
+        set { defaults.set(newValue, forKey: "useSubfolder") }
     }
 
     var customEdge: Int {
@@ -68,7 +84,7 @@ final class Settings {
         set { defaults.set(newValue, forKey: "customQuality") }
     }
 
-    /// 0 = neben dem Original, 1 = Downloads
+    /// 0 = neben dem Original, 1 = Downloads, 2 = eigener Ordner
     var outputLocation: Int {
         get { defaults.integer(forKey: "outputLocation") }
         set { defaults.set(newValue, forKey: "outputLocation") }

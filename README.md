@@ -30,12 +30,15 @@ Bilder (JPEG, PNG, HEIC, PSD, TIFF …) aufs **Dock-Symbol** ziehen, eine Einste
 | Für Webdesign (Retina) | 2560 px, JPEG in hoher Qualität |
 | Für Social Media | 1080 px breit, JPEG |
 | Vorschaubild | 400 px, JPEG |
-| Nur als PNG / Nur als JPEG | Originalgröße, nur das Format wird umgewandelt |
-| Eigene Einstellung | Kantenlänge, Format und Qualität frei wählbar |
+| Nur als PNG / JPEG / HEIC | Originalgröße, nur das Format wird umgewandelt |
+| Eigene Einstellung | Kantenlänge, Format (JPEG, PNG, HEIC, TIFF, WebP je nach macOS) und Qualität frei wählbar |
 
+- **Mehrere Einstellungen gleichzeitig:** Kacheln anklicken, etwa *Für Claude* und *Für Mail*. Gewählte Kacheln sind orange markiert. Pro Bild entsteht dann je eine Datei.
+- Die Originale erscheinen als Vorschau mit Pixelmaß, Format und Dateigröße.
+- **Sichern** neben dem Original, in *Downloads* oder in einem beliebigen Ordner (*Anderer Ordner …*). Auf Wunsch landen die Dateien dort im neuen Unterordner *Verkleinert*.
 - **Schnellweg:** Bilder aufs Raster-Symbol in der Menüleiste ziehen. Dann wird sofort mit der zuletzt gewählten Einstellung verkleinert.
 - **Im Finder:** Rechtsklick → Dienste → *Mit Pixelwisch verkleinern*.
-- Das Ergebnis landet neben dem Original, etwa als `Foto (Mail).jpg`, oder wahlweise in *Downloads*. Auf Wunsch kommt es gleich in die Zwischenablage, sodass es mit `⌘V` direkt in Claude oder Mail eingefügt werden kann.
+- Die neuen Dateien heißen etwa `Foto (Mail).jpg`, das Original bleibt unverändert. Auf Wunsch kommt das Ergebnis gleich in die Zwischenablage, sodass es mit `⌘V` direkt in Claude oder Mail eingefügt werden kann.
 - Wird die Größengrenze überschritten, senkt Pixelwisch zuerst die JPEG-Qualität und verkleinert dann schrittweise weiter.
 - Metadaten wie GPS-Ort und Kameradaten werden entfernt, die Farben auf sRGB umgestellt.
 - Im Verpixel-Editor gibt es dieselben Einstellungen über den Knopf mit den zwei Pfeilen: *Verkleinert kopieren* oder *Verkleinert sichern*.

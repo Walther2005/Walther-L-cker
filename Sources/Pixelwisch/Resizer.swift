@@ -2,8 +2,41 @@ import AppKit
 import ImageIO
 import UniformTypeIdentifiers
 
-enum OutputFormat: Int {
-    case auto = 0, jpeg = 1, png = 2
+enum OutputFormat: Int, CaseIterable {
+    case auto = 0, jpeg = 1, png = 2, heic = 3, tiff = 4, webp = 5
+
+    var title: String {
+        switch self {
+        case .auto: return "Automatisch"
+        case .jpeg: return "JPEG"
+        case .png: return "PNG"
+        case .heic: return "HEIC"
+        case .tiff: return "TIFF"
+        case .webp: return "WebP"
+        }
+    }
+
+    var type: UTType? {
+        switch self {
+        case .auto: return nil
+        case .jpeg: return .jpeg
+        case .png: return .png
+        case .heic: return .heic
+        case .tiff: return .tiff
+        case .webp: return UTType("org.webmproject.webp")
+        }
+    }
+
+    var isLossy: Bool { self == .jpeg || self == .heic || self == .webp }
+
+    /// Formate, die dieser Mac schreiben kann (WebP z. B. erst ab neueren macOS-Versionen).
+    static var available: [OutputFormat] {
+        let writable = (CGImageDestinationCopyTypeIdentifiers() as? [String]) ?? []
+        return allCases.filter { f in
+            guard let t = f.type else { return true }
+            return writable.contains(t.identifier)
+        }
+    }
 }
 
 /// Eine Voreinstellung zum Verkleinern.
@@ -49,6 +82,9 @@ struct ResizePreset {
         ResizePreset(id: "jpeg", title: "Nur als JPEG",
                      detail: "Originalgröße, JPEG 90 % – meist viel kleiner als PNG oder PSD",
                      suffix: "JPEG", format: .jpeg, quality: 0.9),
+        ResizePreset(id: "heic", title: "Nur als HEIC",
+                     detail: "Originalgröße, Apple-Format – halb so groß wie JPEG bei gleicher Qualität",
+                     suffix: "HEIC", format: .heic, quality: 0.8),
         ResizePreset(id: "custom", title: "Eigene Einstellung",
                      detail: "Kantenlänge, Format und Qualität selbst wählen",
                      suffix: "verkleinert", format: .auto, quality: 0.8)
@@ -158,7 +194,7 @@ enum Resizer {
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, type.identifier as CFString, 1, nil) else { return nil }
         var props: [CFString: Any] = [kCGImagePropertyDPIWidth: 72, kCGImagePropertyDPIHeight: 72]
-        if type == .jpeg { props[kCGImageDestinationLossyCompressionQuality] = quality }
+        if type != .png && type != .tiff { props[kCGImageDestinationLossyCompressionQuality] = quality }
         CGImageDestinationAddImage(dest, image, props as CFDictionary)
         guard CGImageDestinationFinalize(dest) else { return nil }
         return data as Data
@@ -169,23 +205,24 @@ enum Resizer {
         let transparent = hasTransparency(image)
         var format: OutputFormat = preset.format
         if format == .auto { format = (transparent || preferPNG) ? .png : .jpeg }
+        if format.type == nil { format = .png }
         var quality = preset.quality
         var (w, h) = targetSize(width: image.width, height: image.height, preset: preset)
         var last: ResizeOutput?
 
         for _ in 0..<14 {
-            let isJPEG = format == .jpeg
+            let type = format.type ?? .png
             guard let rendered = render(image, width: w, height: h,
-                                        background: isJPEG ? CGColor(gray: 1, alpha: 1) : nil),
-                  let data = encode(rendered, type: isJPEG ? .jpeg : .png, quality: quality) else { return last }
-            last = ResizeOutput(data: data, type: isJPEG ? .jpeg : .png, width: w, height: h)
+                                        background: format == .jpeg ? CGColor(gray: 1, alpha: 1) : nil),
+                  let data = encode(rendered, type: type, quality: quality) else { return last }
+            last = ResizeOutput(data: data, type: type, width: w, height: h)
             guard let limit = preset.maxBytes, data.count > limit else { return last }
 
             // Zu groß: erst Format, dann Qualität, dann Abmessungen reduzieren.
             if format == .png && !transparent && preset.format == .auto {
                 format = .jpeg
                 quality = 0.9
-            } else if format == .jpeg && quality > 0.6 {
+            } else if format.isLossy && quality > 0.6 {
                 quality -= 0.08
             } else {
                 w = max(1, Int(Double(w) * 0.85))
@@ -195,14 +232,41 @@ enum Resizer {
         return last
     }
 
+    static let subfolderName = "Verkleinert"
+
+    static func fileExtension(for type: UTType) -> String {
+        switch type {
+        case .jpeg: return "jpg"
+        case .tiff: return "tif"
+        default: return type.preferredFilenameExtension ?? "png"
+        }
+    }
+
+    /// Zielordner nach den Einstellungen – legt den Unterordner bei Bedarf an.
     static func outputFolder(for source: URL) -> URL {
-        let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser
-        guard Settings.shared.outputLocation == 0 else { return downloads }
-        let folder = source.deletingLastPathComponent()
-        let temp = FileManager.default.temporaryDirectory.standardizedFileURL.path
-        if folder.standardizedFileURL.path.hasPrefix(temp) || !FileManager.default.isWritableFile(atPath: folder.path) {
-            return downloads
+        let fm = FileManager.default
+        let downloads = fm.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser
+        let s = Settings.shared
+        var folder: URL
+        switch s.outputLocation {
+        case 1:
+            folder = downloads
+        case 2:
+            if let path = s.customFolder, fm.isWritableFile(atPath: path) {
+                folder = URL(fileURLWithPath: path, isDirectory: true)
+            } else {
+                folder = downloads
+            }
+        default:
+            folder = source.deletingLastPathComponent()
+            let temp = fm.temporaryDirectory.standardizedFileURL.path
+            if folder.standardizedFileURL.path.hasPrefix(temp) || !fm.isWritableFile(atPath: folder.path) {
+                folder = downloads
+            }
+        }
+        if s.useSubfolder {
+            let sub = folder.appendingPathComponent(subfolderName, isDirectory: true)
+            if (try? fm.createDirectory(at: sub, withIntermediateDirectories: true)) != nil { folder = sub }
         }
         return folder
     }
@@ -217,21 +281,43 @@ enum Resizer {
         return url
     }
 
-    static func processFile(_ url: URL, preset: ResizePreset) throws -> ResizeResult {
+    /// Ein Bild einmal laden und für jede gewählte Voreinstellung eine Datei schreiben.
+    static func processFile(_ url: URL, presets: [ResizePreset]) throws -> [ResizeResult] {
         let name = url.lastPathComponent
         guard let image = ImageFiles.load(url: url)?.0 else { throw ResizeError.unreadable(name) }
         let srcType = UTType(filenameExtension: url.pathExtension.lowercased())
         let preferPNG = [UTType.png, .gif, .tiff, .bmp].contains { srcType?.conforms(to: $0) == true }
-        guard let out = process(image, preferPNG: preferPNG, preset: preset) else { throw ResizeError.encodeFailed(name) }
-
-        let base = url.deletingPathExtension().lastPathComponent + " (\(preset.suffix))"
-        let dest = uniqueURL(folder: outputFolder(for: url), base: base, ext: out.type == .jpeg ? "jpg" : "png")
-        do { try out.data.write(to: dest) } catch { throw ResizeError.encodeFailed(name) }
-
         let originalBytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-        return ResizeResult(source: url, output: dest, width: out.width, height: out.height,
-                            originalWidth: image.width, originalHeight: image.height,
-                            bytes: out.data.count, originalBytes: originalBytes, data: out.data, type: out.type)
+        let folder = outputFolder(for: url)
+
+        return try presets.map { preset in
+            guard let out = process(image, preferPNG: preferPNG, preset: preset) else { throw ResizeError.encodeFailed(name) }
+            let base = url.deletingPathExtension().lastPathComponent + " (\(preset.suffix))"
+            let dest = uniqueURL(folder: folder, base: base, ext: fileExtension(for: out.type))
+            do { try out.data.write(to: dest) } catch { throw ResizeError.encodeFailed(name) }
+            return ResizeResult(source: url, output: dest, width: out.width, height: out.height,
+                                originalWidth: image.width, originalHeight: image.height,
+                                bytes: out.data.count, originalBytes: originalBytes, data: out.data, type: out.type)
+        }
+    }
+
+    /// Kleine Vorschau plus Eckdaten, ohne das ganze Bild zu laden.
+    static func preview(of url: URL) -> (NSImage?, String) {
+        let bytes = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { return (nil, bytesText(bytes)) }
+        let props = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] ?? [:]
+        var w = props[kCGImagePropertyPixelWidth] as? Int ?? 0
+        var h = props[kCGImagePropertyPixelHeight] as? Int ?? 0
+        if let o = props[kCGImagePropertyOrientation] as? UInt32, o >= 5 { swap(&w, &h) }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 600
+        ]
+        let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary)
+            .map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
+        let ext = url.pathExtension.uppercased()
+        return (thumb, "\(w)×\(h) px · \(ext) · \(bytesText(bytes))")
     }
 
     static func bytesText(_ n: Int) -> String {
