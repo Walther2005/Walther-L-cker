@@ -35,7 +35,7 @@ Bilder (JPEG, PNG, HEIC, PSD, TIFF …) aufs **Dock-Symbol** ziehen, eine Einste
 
 - **Mehrere Einstellungen gleichzeitig:** Kacheln anklicken, etwa *Für Claude* und *Für Mail*. Gewählte Kacheln sind orange markiert. Pro Bild entsteht dann je eine Datei.
 - Die Originale erscheinen als Vorschau mit Pixelmaß, Format und Dateigröße.
-- **Sichern** neben dem Original, in *Downloads* oder in einem beliebigen Ordner (*Anderer Ordner …*). Auf Wunsch landen die Dateien dort im neuen Unterordner *Verkleinert*.
+- **Sichern** standardmäßig auf dem *Schreibtisch*, wahlweise neben dem Original, in *Downloads* oder in einem beliebigen Ordner (*Anderer Ordner …*). Auf Wunsch landen die Dateien dort im neuen Unterordner *Verkleinert*.
 - **Schnellweg:** Bilder aufs Raster-Symbol in der Menüleiste ziehen. Dann wird sofort mit der zuletzt gewählten Einstellung verkleinert.
 - **Im Finder:** Rechtsklick → Dienste → *Mit Pixelwisch verkleinern*.
 - Die neuen Dateien heißen etwa `Foto (Mail).jpg`, das Original bleibt unverändert. Auf Wunsch kommt das Ergebnis gleich in die Zwischenablage, sodass es mit `⌘V` direkt in Claude oder Mail eingefügt werden kann.

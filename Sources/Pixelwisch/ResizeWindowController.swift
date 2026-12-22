@@ -392,6 +392,11 @@ final class ResizeWindowController: NSWindowController, NSWindowDelegate {
     private func rebuildLocationMenu() {
         let s = Settings.shared
         locationPopup.removeAllItems()
+        locationPopup.addItem(withTitle: "auf dem Schreibtisch")
+        locationPopup.lastItem?.tag = 3
+        let desk = NSWorkspace.shared.icon(forFile: Settings.desktop.path)
+        desk.size = NSSize(width: 16, height: 16)
+        locationPopup.lastItem?.image = desk
         locationPopup.addItem(withTitle: "neben dem Original")
         locationPopup.lastItem?.tag = 0
         locationPopup.addItem(withTitle: "im Ordner „Downloads“")
@@ -408,7 +413,7 @@ final class ResizeWindowController: NSWindowController, NSWindowDelegate {
         locationPopup.menu?.addItem(.separator())
         locationPopup.addItem(withTitle: "Anderer Ordner …")
         locationPopup.lastItem?.tag = Self.otherFolderTag
-        let current = (s.outputLocation == 2 && s.customFolder == nil) ? 0 : s.outputLocation
+        let current = (s.outputLocation == 2 && s.customFolder == nil) ? 3 : s.outputLocation
         locationPopup.selectItem(withTag: current)
         locationPopup.toolTip = current == 2 ? s.customFolder : nil
     }
@@ -497,7 +502,7 @@ final class ResizeWindowController: NSWindowController, NSWindowDelegate {
         panel.allowsMultipleSelection = false
         panel.prompt = "Diesen Ordner nehmen"
         panel.message = "Wohin sollen die verkleinerten Bilder?"
-        if let path = Settings.shared.customFolder { panel.directoryURL = URL(fileURLWithPath: path) }
+        panel.directoryURL = Settings.shared.customFolder.map { URL(fileURLWithPath: $0) } ?? Settings.desktop
         panel.beginSheetModal(for: window) { [weak self] response in
             if response == .OK, let url = panel.url {
                 Settings.shared.customFolder = url.path

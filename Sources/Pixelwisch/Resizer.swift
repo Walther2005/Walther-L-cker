@@ -246,23 +246,26 @@ enum Resizer {
     static func outputFolder(for source: URL) -> URL {
         let fm = FileManager.default
         let downloads = fm.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? fm.homeDirectoryForCurrentUser
+        let desktop = Settings.desktop
         let s = Settings.shared
         var folder: URL
         switch s.outputLocation {
+        case 0:
+            folder = source.deletingLastPathComponent()
+            let temp = fm.temporaryDirectory.standardizedFileURL.path
+            if folder.standardizedFileURL.path.hasPrefix(temp) || !fm.isWritableFile(atPath: folder.path) {
+                folder = desktop
+            }
         case 1:
             folder = downloads
         case 2:
             if let path = s.customFolder, fm.isWritableFile(atPath: path) {
                 folder = URL(fileURLWithPath: path, isDirectory: true)
             } else {
-                folder = downloads
+                folder = desktop
             }
         default:
-            folder = source.deletingLastPathComponent()
-            let temp = fm.temporaryDirectory.standardizedFileURL.path
-            if folder.standardizedFileURL.path.hasPrefix(temp) || !fm.isWritableFile(atPath: folder.path) {
-                folder = downloads
-            }
+            folder = desktop
         }
         if s.useSubfolder {
             let sub = folder.appendingPathComponent(subfolderName, isDirectory: true)

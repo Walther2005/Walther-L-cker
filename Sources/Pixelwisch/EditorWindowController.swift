@@ -307,6 +307,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     @objc func saveImage(_ sender: Any?) {
         guard let window else { return }
         let panel = NSSavePanel()
+        panel.directoryURL = Settings.desktop
         panel.allowedContentTypes = [.png, .jpeg]
         panel.nameFieldStringValue = baseName + ".png"
         panel.isExtensionHidden = false
@@ -344,6 +345,7 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         guard let window, let result = shrunk(sender) else { return }
         let (preset, out) = result
         let panel = NSSavePanel()
+        panel.directoryURL = Settings.desktop
         panel.allowedContentTypes = [out.type]
         panel.nameFieldStringValue = "\(baseName) (\(preset.suffix)).\(Resizer.fileExtension(for: out.type))"
         panel.canCreateDirectories = true

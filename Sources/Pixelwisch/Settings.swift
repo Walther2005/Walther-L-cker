@@ -84,10 +84,15 @@ final class Settings {
         set { defaults.set(newValue, forKey: "customQuality") }
     }
 
-    /// 0 = neben dem Original, 1 = Downloads, 2 = eigener Ordner
+    /// 3 = Schreibtisch (Standard), 0 = neben dem Original, 1 = Downloads, 2 = eigener Ordner
     var outputLocation: Int {
-        get { defaults.integer(forKey: "outputLocation") }
-        set { defaults.set(newValue, forKey: "outputLocation") }
+        get { defaults.object(forKey: "saveLocation") as? Int ?? 3 }
+        set { defaults.set(newValue, forKey: "saveLocation") }
+    }
+
+    static var desktop: URL {
+        FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+            ?? FileManager.default.homeDirectoryForCurrentUser
     }
 
     var copyResult: Bool {
