@@ -53,6 +53,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         ResizeWindowController.shared.add(urls: urls, processImmediately: false)
     }
 
+    static let downloadPage = URL(string: "https://github.com/Walther2005/Walther-L-cker/releases/latest")!
+
+    @objc func openDownloadPage(_ sender: Any?) {
+        NSWorkspace.shared.open(Self.downloadPage)
+    }
+
     @objc func showResizer(_ sender: Any?) {
         ResizeWindowController.shared.present()
     }
@@ -86,6 +92,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         let appMenu = NSMenu()
         appMenu.addItem(item("Über Pixelwisch", #selector(NSApplication.orderFrontStandardAboutPanel(_:))))
         appMenu.addItem(item("Kurzbefehle & Tipps …", #selector(showHelp(_:)), target: self))
+        appMenu.addItem(item("Neueste Version herunterladen …", #selector(openDownloadPage(_:)), target: self))
         appMenu.addItem(.separator())
         appMenu.addItem(item("Pixelwisch ausblenden", #selector(NSApplication.hide(_:)), "h"))
         appMenu.addItem(item("Andere ausblenden", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]))

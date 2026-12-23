@@ -55,11 +55,17 @@ Bilder (JPEG, PNG, HEIC, PSD, TIFF …) aufs **Dock-Symbol** ziehen, eine Einste
 
 ## Installieren (ohne Xcode)
 
-1. Auf GitHub unter **Actions → „Mac-App bauen“** den neuesten Lauf öffnen und unten das Artefakt **Pixelwisch** herunterladen.
-2. Entpacken, bis `Pixelwisch.app` erscheint, und die App in den Ordner *Programme* ziehen.
-3. Die App ist nicht von Apple beglaubigt. Deshalb beim ersten Öffnen: Doppelklick, die Warnung schließen, dann **Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“**.
-   Alternativ im Terminal: `xattr -dr com.apple.quarantine /Applications/Pixelwisch.app`
-4. Beim ersten Screenshot fragt macOS nach der Erlaubnis für **Bildschirmaufnahme**. Erlauben und Pixelwisch neu starten.
+**Download-Seite:** https://github.com/Walther2005/Walther-L-cker/releases/latest
+Direkter Download der neuesten Version: https://github.com/Walther2005/Walther-L-cker/releases/latest/download/Pixelwisch.zip
+Eine Anmeldung bei GitHub ist dafür nicht nötig. In der App führt *Pixelwisch → Neueste Version herunterladen …* ebenfalls dorthin.
+
+1. `Pixelwisch.zip` herunterladen, entpacken und `Pixelwisch.app` in den Ordner *Programme* ziehen. Eine ältere Version dabei ersetzen.
+2. Die App ist nicht von Apple beglaubigt. Deshalb einmal im Terminal eingeben:
+   `xattr -dr com.apple.quarantine /Applications/Pixelwisch.app`
+   Alternativ: Doppelklick, die Warnung mit „Fertig“ schließen, dann **Systemeinstellungen → Datenschutz & Sicherheit → „Trotzdem öffnen“**.
+3. Beim ersten Screenshot fragt macOS nach der Erlaubnis für **Bildschirmaufnahme**. Erlauben und Pixelwisch neu starten.
+
+Neue Version veröffentlichen: In `Resources/Info.plist` die Versionsnummer (`CFBundleShortVersionString`) erhöhen und pushen. Daraus entsteht automatisch ein neues Release.
 
 ## Selbst bauen
 

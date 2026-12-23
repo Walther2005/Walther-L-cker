@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -17,3 +20,21 @@ jobs:
         with:
           name: Pixelwisch
           path: build/Pixelwisch.zip
+      # Download-Seite: Jede neue Versionsnummer (Info.plist) wird ein eigenes Release.
+      # Gleiche Nummer erneut gebaut → die Datei im bestehenden Release wird ersetzt.
+      - name: Download-Seite aktualisieren
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/Pixelwisch.zip --clobber
+          else
+            gh release create "$TAG" build/Pixelwisch.zip \
+              --target "$GITHUB_SHA" \
+              --title "Pixelwisch $VERSION" \
+              --notes "Pixelwisch.zip herunterladen, entpacken, Pixelwisch.app in „Programme“ ziehen. Danach einmal im Terminal: xattr -dr com.apple.quarantine /Applications/Pixelwisch.app" \
+              --latest
+          fi
